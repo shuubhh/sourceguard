@@ -11,9 +11,12 @@ import math
 import hashlib
 import argparse
 import tempfile
+import subprocess
+import shutil
 from pathlib import Path
 from collections import Counter
 from datetime import datetime
+from urllib.parse import urlparse
 
 # ─────────────────────────────────────────────
 # 1. SECRET PATTERNS
@@ -515,13 +518,38 @@ def print_summary(fingerprint: dict):
 # 5. CLI ENTRY POINT
 # ─────────────────────────────────────────────
 
+def get_clone_url(repo_url: str, token: str) -> str:
+    if not token:
+        return repo_url
+    
+    parsed = urlparse(repo_url)
+    domain = parsed.hostname.lower() if parsed.hostname else ""
+    
+    auth_prefix = token
+    if "gitlab" in domain:
+        auth_prefix = f"oauth2:{token}"
+    elif "bitbucket" in domain:
+        auth_prefix = f"x-token-auth:{token}"
+        
+    netloc = f"{auth_prefix}@{parsed.netloc}"
+    new_url = parsed._replace(netloc=netloc).geturl()
+    
+    if not new_url.endswith('.git'):
+        new_url += ".git"
+    return new_url
+
 def main():
     parser = argparse.ArgumentParser(
         description="PromptGuard Scanner — Extract fingerprints from a codebase"
     )
     parser.add_argument(
-        "repo_path",
-        help="Path to the repository to scan"
+        "--repo",
+        required=True,
+        help="Git URL or local path to the repository to scan"
+    )
+    parser.add_argument(
+        "--token",
+        help="Token for cloning private Git repositories"
     )
     parser.add_argument(
         "--project",
@@ -541,15 +569,40 @@ def main():
 
     args = parser.parse_args()
 
-    if not os.path.exists(args.repo_path):
-        print(f"Error: Path '{args.repo_path}' does not exist.")
-        return
+    is_url = args.repo.startswith("http://") or args.repo.startswith("https://") or args.repo.startswith("git@")
 
-    print(f"Scanning: {args.repo_path}")
-    print(f"Project:  {args.project}")
-    print("Please wait...")
+    if is_url:
+        clone_url = get_clone_url(args.repo, args.token)
+        print(f"Cloning {args.repo} ...")
+        temp_dir = tempfile.mkdtemp()
+        try:
+            result = subprocess.run(
+                ["git", "clone", "--depth", "1", clone_url, temp_dir],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True
+            )
+            if result.returncode != 0:
+                print(f"Error cloning repository: {result.stderr}")
+                return
+            
+            print(f"Scanning: {args.repo}")
+            print(f"Project:  {args.project}")
+            print("Please wait...")
+            
+            fingerprint = scan_repository(temp_dir, args.project)
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+    else:
+        if not os.path.exists(args.repo):
+            print(f"Error: Path '{args.repo}' does not exist.")
+            return
 
-    fingerprint = scan_repository(args.repo_path, args.project)
+        print(f"Scanning: {args.repo}")
+        print(f"Project:  {args.project}")
+        print("Please wait...")
+
+        fingerprint = scan_repository(args.repo, args.project)
 
     # Write output
     indent = 2 if args.pretty else None

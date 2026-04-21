@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "PromptGuard",
+  "version": "1.0",
+  "description": "Enterprise DLP for ChatGPT, Claude, DeepSeek, and Gemini",
+  "permissions": [
+    "storage",
+    "scripting"
+  ],
+  "host_permissions": [
+    "*://chatgpt.com/*",
+    "*://*.chatgpt.com/*",
+    "*://claude.ai/*",
+    "*://*.claude.ai/*",
+    "*://chat.deepseek.com/*",
+    "*://gemini.google.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://chatgpt.com/*",
+        "*://*.chatgpt.com/*",
+        "*://claude.ai/*",
+        "*://*.claude.ai/*",
+        "*://chat.deepseek.com/*",
+        "*://gemini.google.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["interceptor.js", "ui.html", "ui.css", "ui.js"],
+      "matches": [
+        "*://chatgpt.com/*",
+        "*://*.chatgpt.com/*",
+        "*://claude.ai/*",
+        "*://*.claude.ai/*",
+        "*://chat.deepseek.com/*",
+        "*://gemini.google.com/*"
+      ]
+    }
+  ],
+  "options_page": "options.html",
+  "action": {
+    "default_title": "PromptGuard Options"
+  }
+}

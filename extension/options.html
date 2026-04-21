@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>PromptGuard Admin - Upload Fingerprint</title>
+    <style>
+        body { font-family: 'Inter', sans-serif; padding: 20px; text-align: center; background: #fdfdfd; }
+        .container { max-width: 500px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        h2 { color: #333; }
+        .upload-area { border: 2px dashed #007bff; padding: 40px; border-radius: 6px; cursor: pointer; transition: 0.3s; margin-top: 20px; }
+        .upload-area:hover { background: #f0f8ff; }
+        #status { margin-top: 20px; font-weight: bold; color: green; }
+        .error { color: red !important; }
+        #fingerprint-file { display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>PromptGuard Setup</h2>
+        <p>Admin: Upload the generated <b>fingerprint.json</b> here for this project.</p>
+        
+        <label for="fingerprint-file">
+            <div class="upload-area" id="drop-zone">
+                Click here or drag and drop fingerprint.json
+            </div>
+        </label>
+        <input type="file" id="fingerprint-file" accept=".json">
+        
+        <div id="status"></div>
+    </div>
+    <script src="options.js"></script>
+</body>
+</html>
